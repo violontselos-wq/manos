@@ -25,57 +25,57 @@ async function initBrowser() {
   return { context, page };
 }
 
+async function safeClick(cursor, page, selector) {
+  try {
+    await cursor.click(selector);
+  } catch {
+    await page.click(typeof selector === "string" ? selector : "");
+  }
+}
+
 async function loginToGmail(page, email, password) {
   const cursor = createCursor(page);
 
-  // Navigate to Gmail login
   await page.goto("https://accounts.google.com/signin", {
     waitUntil: "networkidle",
     timeout: 30000,
   });
 
-  // Wait for the email input
   await page.waitForSelector('input[type="email"]', { timeout: 15000 });
   await delay(1000);
 
-  // Type email with ghost cursor
-  await cursor.click('input[type="email"]');
+  await safeClick(cursor, page, 'input[type="email"]');
   await delay(500);
   await page.keyboard.type(email, { delay: randomDelay(50, 150) });
   await delay(500);
 
-  // Click Next
   const nextButton = await findButtonByText(page, "Next");
   if (nextButton) {
-    await cursor.click(nextButton);
+    await safeClick(cursor, page, nextButton);
   } else {
     await page.keyboard.press("Enter");
   }
 
   await delay(3000);
 
-  // Wait for password input
   await page.waitForSelector('input[type="password"]', {
     visible: true,
     timeout: 15000,
   });
   await delay(1000);
 
-  // Type password
-  await cursor.click('input[type="password"]');
+  await safeClick(cursor, page, 'input[type="password"]');
   await delay(500);
   await page.keyboard.type(password, { delay: randomDelay(50, 150) });
   await delay(500);
 
-  // Click Next for password
   const nextButton2 = await findButtonByText(page, "Next");
   if (nextButton2) {
-    await cursor.click(nextButton2);
+    await safeClick(cursor, page, nextButton2);
   } else {
     await page.keyboard.press("Enter");
   }
 
-  // Wait for login to complete
   await delay(5000);
   console.log("[+] Gmail login flow completed. Current URL:", page.url());
 }
@@ -83,43 +83,44 @@ async function loginToGmail(page, email, password) {
 async function searchGoogleImages(page, keyword) {
   const cursor = createCursor(page);
 
-  // Go to Google Images
   await page.goto("https://www.google.com/imghp", {
     waitUntil: "networkidle",
     timeout: 30000,
   });
-  await delay(1500);
+  await delay(2000);
 
   // Accept cookies if dialog appears
   try {
     const acceptBtn = await page.$('button:has-text("Accept all")');
     if (acceptBtn) {
-      await cursor.click(acceptBtn);
+      await safeClick(cursor, page, acceptBtn);
       await delay(1000);
     }
   } catch (_) {
     // No cookie dialog
   }
 
-  // Find and click the search box
-  const searchBox = await page.waitForSelector('textarea[name="q"], input[name="q"]', {
-    timeout: 10000,
-  });
-  await cursor.click(searchBox);
+  // Click the search box using page.click (more reliable for textarea)
+  const searchSelector = 'textarea[name="q"], input[name="q"]';
+  await page.waitForSelector(searchSelector, { timeout: 10000 });
+  await page.click(searchSelector);
   await delay(500);
 
-  // Type the keyword
+  // Move the ghost cursor nearby for human-like appearance
+  try {
+    await cursor.moveTo({ x: 512, y: 345 });
+  } catch (_) {
+    // cursor move is optional
+  }
+
   await page.keyboard.type(keyword, { delay: randomDelay(40, 120) });
-  await delay(500);
+  await delay(800);
 
-  // Press Enter to search
   await page.keyboard.press("Enter");
 
-  // Wait for results to load
   await page.waitForLoadState("networkidle");
   await delay(3000);
 
-  // Take screenshot
   const timestamp = Date.now();
   const sanitized = keyword.replace(/[^a-zA-Z0-9]/g, "_");
   const filename = `${sanitized}_${timestamp}.png`;
