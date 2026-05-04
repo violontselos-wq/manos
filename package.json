@@ -1,0 +1,18 @@
+{
+  "name": "google-image-searcher",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "install-browser": "npx patchright install chrome"
+  },
+  "keywords": ["google-images", "patchright", "ghost-cursor", "automation"],
+  "author": "",
+  "license": "ISC",
+  "description": "API server that searches Google Images using Patchright + ghost-cursor and returns screenshots",
+  "dependencies": {
+    "express": "^5.2.1",
+    "ghost-cursor-patchright-core": "^1.3.42",
+    "patchright": "^1.59.4"
+  }
+}
