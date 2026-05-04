@@ -15,6 +15,7 @@ async function initBrowser() {
     viewport: null,
     args: [
       "--no-first-run",
+      "--no-sandbox",
       "--disable-blink-features=AutomationControlled",
       "--start-maximized",
     ],
