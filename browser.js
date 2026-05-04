@@ -29,7 +29,11 @@ async function safeClick(cursor, page, selector) {
   try {
     await cursor.click(selector);
   } catch {
-    await page.click(typeof selector === "string" ? selector : "");
+    if (typeof selector === "string") {
+      await page.click(selector);
+    } else {
+      await selector.click();
+    }
   }
 }
 
