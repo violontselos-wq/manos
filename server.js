@@ -18,11 +18,14 @@ app.post("/login", async (req, res) => {
       password = "Phat3479",
     } = req.body || {};
 
-    console.log("[*] Launching browser and logging into Gmail...");
-    const result = await initBrowser();
-    browserContext = result.context;
-    page = result.page;
+    if (!page) {
+      console.log("[*] Launching browser...");
+      const result = await initBrowser();
+      browserContext = result.context;
+      page = result.page;
+    }
 
+    console.log("[*] Logging into Gmail...");
     await loginToGmail(page, email, password);
     console.log("[+] Gmail login completed.");
     res.json({ success: true, message: "Logged into Gmail successfully" });
