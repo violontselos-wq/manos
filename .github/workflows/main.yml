@@ -1,0 +1,73 @@
+
+name: Ubuntu Server with Tailscale
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ubuntu-server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Install SSH and configure user
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openssh-server curl
+
+          sudo useradd -m -s /bin/bash anonymous || true
+          echo 'anonymous:root' | sudo chpasswd
+          sudo usermod -aG sudo anonymous
+
+          sudo install -d -m 0755 -o root -g root /run/sshd
+
+      - name: Install and connect Tailscale
+        env:
+          TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up \
+            --auth-key="$TAILSCALE_AUTH_KEY" \
+            --hostname="ubuntu-server-${GITHUB_RUN_ID}"
+
+          TS_IP=$(tailscale ip -4 | head -n 1)
+          echo "TAILSCALE_IP=$TS_IP" >> "$GITHUB_ENV"
+
+      - name: Configure SSH
+        run: |
+          sudo systemctl disable --now ssh.socket || true
+
+          sudo tee /etc/ssh/sshd_config.d/00-custom.conf > /dev/null <<EOF
+          Port 22
+          AddressFamily inet
+          ListenAddress ${TAILSCALE_IP}
+          PasswordAuthentication yes
+          KbdInteractiveAuthentication no
+          PermitRootLogin no
+          UsePAM yes
+          AllowUsers anonymous
+          EOF
+
+          sudo sshd -t
+          sudo systemctl enable ssh
+          sudo systemctl restart ssh
+
+          sleep 3
+          sudo ss -lntp | grep ':22'
+
+      - name: Show connection details
+        run: |
+          echo "================================"
+          echo "Ubuntu Server is ready!"
+          echo "IP: $TAILSCALE_IP"
+          echo "Port: 22"
+          echo "Username: anonymous"
+          echo "Password: root"
+          echo "Root access: sudo -i"
+          echo "================================"
+
+      - name: Keep server alive
+        run: |
+          while true; do
+            sleep 60
+          done
